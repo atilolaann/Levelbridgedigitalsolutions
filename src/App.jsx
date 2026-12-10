@@ -207,7 +207,6 @@ const FORMSUBMIT_TOKEN = "374524b3141be903ad8ce3316338f97a";
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [submitState, setSubmitState] = useState({ status: "idle", message: "" });
-  const successDialogRef = useRef(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -305,10 +304,11 @@ function App() {
   };
 
   useEffect(() => {
-    const dialog = successDialogRef.current;
-    if (!dialog) return;
-    if (submitState.status === "success" && !dialog.open) dialog.showModal();
-    if (submitState.status !== "success" && dialog.open) dialog.close();
+    if (submitState.status !== "success") return undefined;
+    const timeout = window.setTimeout(() => {
+      setSubmitState({ status: "idle", message: "" });
+    }, 8000);
+    return () => window.clearTimeout(timeout);
   }, [submitState.status]);
 
   const handleSubmit = async (event) => {
@@ -337,17 +337,36 @@ function App() {
           _template: "table",
         }),
       });
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error("Form submission failed");
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        const responseError = new Error("Unable to read the form service response");
+        responseError.status = response.status;
+        throw responseError;
+      }
+      if (!response.ok || String(result.success).toLowerCase() !== "true") {
+        const submissionError = new Error(result.message || "Form submission failed");
+        submissionError.status = response.status;
+        throw submissionError;
+      }
 
-      setSubmitState({ status: "success", message: "Thank you. Your enquiry has been sent." });
+      setSubmitState({
+        status: "success",
+        message: "We have received your enquiry. The Level Bridge team will be in touch soon.",
+      });
       setFormData({ name: "", email: "", country: "Nigeria", countryCode: "+234", contactNumber: "", company: "", service: "", message: "" });
-    } catch {
+    } catch (error) {
+      const message = controller.signal.aborted
+        ? "This is taking too long. Please check your connection and try again."
+        : error.status >= 500
+          ? "The form service is temporarily unavailable. Please try again shortly or email us directly."
+          : error.message?.toLowerCase().includes("activation")
+            ? "The form is waiting for email activation. Please try again after confirming the latest activation email."
+            : "We could not send your enquiry. Please try again or email levelbridgedigitalsolutions@gmail.com.";
       setSubmitState({
         status: "error",
-        message: controller.signal.aborted
-          ? "This is taking too long. Please check your connection and try again."
-          : "We could not send your enquiry. Please try again or email levelbridgedigitalsolutions@gmail.com.",
+        message,
       });
     } finally {
       window.clearTimeout(requestTimeout);
@@ -745,34 +764,28 @@ function App() {
             </button>
           </div>
           <p className={`form-status ${submitState.status}`} role="status" aria-live="polite">
-            {submitState.message}
+            {submitState.status !== "success" && submitState.message}
             {submitState.status === "error" && <> <a href={`mailto:${CONTACT_EMAIL}`}>Email us directly</a></>}
           </p>
         </form>
 
-        <dialog
-          ref={successDialogRef}
-          className="submit-dialog"
-          aria-labelledby="submit-dialog-title"
-          onClose={() => setSubmitState((current) => current.status === "success"
-            ? { status: "idle", message: "" }
-            : current)}
-          onClick={(event) => {
-            if (event.target === event.currentTarget) event.currentTarget.close();
-          }}
-        >
-          <span className="submit-dialog-mark" aria-hidden="true">✓</span>
-          <p className="submit-dialog-kicker">LEVEL BRIDGE</p>
-          <h3 id="submit-dialog-title">Enquiry sent</h3>
-          <p>Thank you for getting in touch. Our team will be in contact soon.</p>
-          <button
-            type="button"
-            className="button-primary"
-            onClick={() => setSubmitState({ status: "idle", message: "" })}
-          >
-            Done
-          </button>
-        </dialog>
+        {submitState.status === "success" && (
+          <div key="success" className="submit-toast" role="status" aria-live="polite" aria-atomic="true">
+            <span className="submit-toast-mark" aria-hidden="true">✓</span>
+            <div className="submit-toast-copy">
+              <strong>Thank you for reaching out.</strong>
+              <p>{submitState.message}</p>
+            </div>
+            <button
+              type="button"
+              className="submit-toast-close"
+              aria-label="Dismiss confirmation"
+              onClick={() => setSubmitState({ status: "idle", message: "" })}
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         <div className="closing-orbit" aria-hidden="true" />
       </section>
