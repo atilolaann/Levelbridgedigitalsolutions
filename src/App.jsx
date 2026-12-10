@@ -1,4 +1,111 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+function BrandSelect({ id, name, value, options, onChange, ariaLabel, variant = "" }) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, options.findIndex((option) => option.value === value)));
+  const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const selectedOption = options.find((option) => option.value === value) || options[0];
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const closeOnOutsidePress = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    rootRef.current?.querySelector(`[data-option-index="${activeIndex}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, open]);
+
+  const chooseOption = (option) => {
+    onChange(option.value);
+    setActiveIndex(options.findIndex((item) => item.value === option.value));
+    setOpen(false);
+  };
+
+  const handleKeyDown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
+      const currentIndex = open ? activeIndex : selectedIndex;
+      setOpen(true);
+      setActiveIndex((currentIndex + direction + options.length) % options.length);
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      setOpen(true);
+      setActiveIndex(event.key === "Home" ? 0 : options.length - 1);
+    } else if ((event.key === "Enter" || event.key === " ") && open) {
+      event.preventDefault();
+      chooseOption(options[activeIndex]);
+    } else if ((event.key === "Enter" || event.key === " ") && !open) {
+      event.preventDefault();
+      setActiveIndex(Math.max(0, options.findIndex((option) => option.value === value)));
+      setOpen(true);
+    }
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className={`brand-select ${variant}`}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        name={name}
+        value={value}
+        className="brand-select-trigger"
+        role="combobox"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-controls={`${id}-options`}
+        aria-activedescendant={open ? `${id}-option-${activeIndex}` : undefined}
+        aria-required="true"
+        onClick={() => {
+          if (!open) setActiveIndex(Math.max(0, options.findIndex((option) => option.value === value)));
+          setOpen((previous) => !previous);
+        }}
+        onKeyDown={handleKeyDown}
+      >
+        <span>{selectedOption?.label}</span>
+        <span className="brand-select-caret" aria-hidden="true" />
+      </button>
+        <div id={`${id}-options`} className="brand-select-menu" role="listbox" aria-label={ariaLabel} hidden={!open}>
+          {options.map((option, index) => (
+            <button
+              key={option.value}
+              id={`${id}-option-${index}`}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              aria-current={index === activeIndex ? "true" : undefined}
+              data-option-index={index}
+              className={`brand-select-option${index === activeIndex ? " active" : ""}`}
+              tabIndex={-1}
+              onMouseEnter={() => setActiveIndex(index)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => chooseOption(option)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+    </div>
+  );
+}
 
 const services = [
   {
@@ -83,6 +190,15 @@ const countries = [
   { name: "Finland", code: "+358" }, { name: "Iceland", code: "+354" },
 ];
 const countryCodes = [...new Set(countries.map(({ code }) => code))];
+const countryOptions = countries.map(({ name }) => ({ value: name, label: name }));
+const countryCodeOptions = countryCodes.map((code) => ({ value: code, label: code }));
+const serviceOptions = [
+  "Consultation & Advisory",
+  "Digital Solutions",
+  "Talent & Staff Sourcing",
+  "Something else",
+  "I'm not sure yet",
+].map((service) => ({ value: service, label: service }));
 
 const CONTACT_EMAIL = "levelbridgedigitalsolutions@gmail.com";
 const CALENDLY_URL = "https://calendly.com/levelbridgedigitalsolutions/30min";
@@ -91,6 +207,7 @@ const FORMSUBMIT_TOKEN = "374524b3141be903ad8ce3316338f97a";
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [submitState, setSubmitState] = useState({ status: "idle", message: "" });
+  const successDialogRef = useRef(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -172,26 +289,43 @@ function App() {
   }, []);
 
   const handleChange = (event) => {
-    const { name, value } = event.target;
-    if (name === "country") {
-      const selectedCountry = countries.find((country) => country.name === value);
-      setFormData((previous) => ({
-        ...previous,
-        country: value,
-        countryCode: selectedCountry?.code || previous.countryCode,
-      }));
-      return;
-    }
-    setFormData((previous) => ({ ...previous, [name]: value }));
+    setFormData((previous) => ({
+      ...previous,
+      [event.target.name]: event.target.value,
+    }));
   };
+
+  const handleCountryChange = (countryName) => {
+    const selectedCountry = countries.find((country) => country.name === countryName);
+    setFormData((previous) => ({
+      ...previous,
+      country: countryName,
+      countryCode: selectedCountry?.code || previous.countryCode,
+    }));
+  };
+
+  useEffect(() => {
+    const dialog = successDialogRef.current;
+    if (!dialog) return;
+    if (submitState.status === "success" && !dialog.open) dialog.showModal();
+    if (submitState.status !== "success" && dialog.open) dialog.close();
+  }, [submitState.status]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSubmitState({ status: "sending", message: "Sending your enquiry" });
+    const controller = new AbortController();
+    const requestTimeout = window.setTimeout(() => controller.abort(), 20000);
+    const slowRequestMessage = window.setTimeout(() => {
+      setSubmitState((current) => current.status === "sending"
+        ? { ...current, message: "Still sending. Please keep this page open." }
+        : current);
+    }, 6000);
 
     try {
       const response = await fetch(`https://formsubmit.co/ajax/${FORMSUBMIT_TOKEN}`, {
         method: "POST",
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
@@ -211,8 +345,13 @@ function App() {
     } catch {
       setSubmitState({
         status: "error",
-        message: "We could not send your enquiry. Please try again or email levelbridgedigitalsolutions@gmail.com.",
+        message: controller.signal.aborted
+          ? "This is taking too long. Please check your connection and try again."
+          : "We could not send your enquiry. Please try again or email levelbridgedigitalsolutions@gmail.com.",
       });
+    } finally {
+      window.clearTimeout(requestTimeout);
+      window.clearTimeout(slowRequestMessage);
     }
   };
 
@@ -528,31 +667,28 @@ function App() {
 
             <label className="form-field">
               <span>Country <i>*</i></span>
-              <select
+              <BrandSelect
+                id="country-select"
                 name="country"
                 value={formData.country}
-                onChange={handleChange}
-                autoComplete="country-name"
-                required
-              >
-                {countries.map((country) => (
-                  <option key={country.name} value={country.name}>{country.name}</option>
-                ))}
-              </select>
+                options={countryOptions}
+                onChange={handleCountryChange}
+                ariaLabel="Country"
+              />
             </label>
 
             <label className="form-field">
               <span>WhatsApp number <i>*</i></span>
               <div className="whatsapp-input">
-                <select
+                <BrandSelect
+                  id="country-code-select"
                   name="countryCode"
                   value={formData.countryCode}
-                  onChange={handleChange}
-                  aria-label="Country calling code"
-                  required
-                >
-                  {countryCodes.map((code) => <option key={code} value={code}>{code}</option>)}
-                </select>
+                  options={countryCodeOptions}
+                  onChange={(countryCode) => setFormData((previous) => ({ ...previous, countryCode }))}
+                  ariaLabel="Country calling code"
+                  variant="compact"
+                />
                 <input
                   type="tel"
                   name="contactNumber"
@@ -580,18 +716,14 @@ function App() {
 
             <label className="form-field">
               <span>What can we help with? <small>Optional</small></span>
-              <select
+              <BrandSelect
+                id="service-select"
                 name="service"
                 value={formData.service}
-                onChange={handleChange}
-              >
-                <option value="">Choose an area</option>
-                <option value="Consultation & Advisory">Consultation & Advisory</option>
-                <option value="Digital Solutions">Digital Solutions</option>
-                <option value="Talent & Staff Sourcing">Talent & Staff Sourcing</option>
-                <option value="Something else">Something else</option>
-                <option value="Not sure yet">I'm not sure yet</option>
-              </select>
+                options={[{ value: "", label: "Choose an area" }, ...serviceOptions]}
+                onChange={(service) => setFormData((previous) => ({ ...previous, service }))}
+                ariaLabel="Area of interest"
+              />
             </label>
 
             <label className="form-field form-field-full">
@@ -617,6 +749,30 @@ function App() {
             {submitState.status === "error" && <> <a href={`mailto:${CONTACT_EMAIL}`}>Email us directly</a></>}
           </p>
         </form>
+
+        <dialog
+          ref={successDialogRef}
+          className="submit-dialog"
+          aria-labelledby="submit-dialog-title"
+          onClose={() => setSubmitState((current) => current.status === "success"
+            ? { status: "idle", message: "" }
+            : current)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}
+        >
+          <span className="submit-dialog-mark" aria-hidden="true">✓</span>
+          <p className="submit-dialog-kicker">LEVEL BRIDGE</p>
+          <h3 id="submit-dialog-title">Enquiry sent</h3>
+          <p>Thank you for getting in touch. Our team will be in contact soon.</p>
+          <button
+            type="button"
+            className="button-primary"
+            onClick={() => setSubmitState({ status: "idle", message: "" })}
+          >
+            Done
+          </button>
+        </dialog>
 
         <div className="closing-orbit" aria-hidden="true" />
       </section>
