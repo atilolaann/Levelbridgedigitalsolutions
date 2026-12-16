@@ -1880,14 +1880,6 @@ body {
   transform: rotate(-25deg) scaleY(.55);
   box-shadow: 0 0 80px rgba(227, 52, 52, .06), inset 0 0 80px rgba(227, 52, 52, .035);
 }
-.level-bridge-visual::after {
-  content: "02 / 04";
-  position: absolute;
-  top: 8%; right: 2%;
-  color: rgba(242, 241, 238, .48);
-  font-size: 9px;
-  letter-spacing: 2px;
-}
 .caption-start { left: 2%; bottom: 26%; }
 .caption-end { right: 1%; top: 16%; }
 .bridge-caption span { font-size: 8px; letter-spacing: 1.7px; }
@@ -2427,16 +2419,6 @@ main:focus { outline: none; }
   background: #11141b;
 }
 .brand-select-trigger[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(227,52,52,.08); }
-.brand-select-caret {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
-  border-right: 1px solid #e65a55;
-  border-bottom: 1px solid #e65a55;
-  transform: rotate(45deg) translateY(-2px);
-  transition: transform 180ms ease;
-}
-.brand-select-trigger[aria-expanded="true"] .brand-select-caret { transform: rotate(225deg) translate(-1px,-1px); }
 .brand-select-menu {
   position: absolute;
   z-index: 80;
@@ -2560,7 +2542,7 @@ main:focus { outline: none; }
   .brand-select.compact .brand-select-menu { width: 170px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brand-select-trigger, .brand-select-caret, .brand-select-option { transition: none; }
+  .brand-select-trigger, .brand-select-option { transition: none; }
   .submit-toast { animation: none; }
 }
 .form-status.success { color: #c4d8c7; }
@@ -2627,11 +2609,6 @@ main:focus { outline: none; }
 .service-page-hero h1 { position: relative; z-index: 1; max-width: 880px; margin: 18px 0; font: 500 clamp(42px, 6.6vw, 82px)/1.08 'Space Grotesk', sans-serif; letter-spacing: -.055em; }
 .service-page-hero > p { position: relative; z-index: 1; max-width: 670px; margin: 0 0 28px; color: #a6a8b0; font-size: 15px; line-height: 1.9; }
 .service-page-hero .button-primary, .service-page-cta .button-primary { position: relative; z-index: 1; align-self: flex-start; text-decoration: none; }
-.service-page-orbit { position: absolute; width: 400px; height: 400px; right: 7%; top: 50%; transform: translateY(-50%); border: 1px solid rgba(227,52,52,.16); border-radius: 50%; }
-.service-page-orbit::before, .service-page-orbit::after { content: ''; position: absolute; inset: 12%; border: 1px solid rgba(242,241,238,.08); border-radius: 50%; }
-.service-page-orbit::after { inset: 27%; border-color: rgba(227,52,52,.24); }
-.service-page-orbit span { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #e33434; box-shadow: 0 0 22px rgba(227,52,52,.7); }
-.service-page-orbit span:first-child { top: 15%; left: 28%; }.service-page-orbit span:nth-child(2) { top: 54%; right: 13%; }.service-page-orbit span:last-child { bottom: 11%; left: 48%; }
 .service-page-content { padding: 90px 9%; background: #11141b; }
 .service-page-section-heading { max-width: 720px; margin-bottom: 55px; }
 .service-page-section-heading h2, .service-page-cta h2 { margin: 16px 0; font: 500 clamp(30px, 4vw, 48px)/1.15 'Space Grotesk', sans-serif; letter-spacing: -.04em; }
@@ -2643,8 +2620,7 @@ main:focus { outline: none; }
 .service-offering > div > p { max-width: 740px; margin: 0; color: #a6a8b0; font-size: 13px; line-height: 1.8; }
 .service-offering h4 { margin: 28px 0 12px; color: #f2f1ee; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
 .service-offering ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 32px; margin: 0; padding: 0; list-style: none; }
-.service-offering li { position: relative; padding: 0 0 0 18px; color: #b7b9c0; font-size: 12px; line-height: 1.6; }
-.service-offering li::before { content: ''; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; background: #e33434; }
+.service-offering li { color: #b7b9c0; font-size: 12px; line-height: 1.6; }
 .service-deliverable { margin-top: 28px; padding: 18px 20px; border-left: 2px solid #e33434; background: rgba(11,13,18,.65); }
 .service-deliverable span { color: #ed625d; font-size: 9px; letter-spacing: 1.5px; }
 .service-deliverable p { margin: 8px 0 0; color: #e3e2df; font-size: 13px; line-height: 1.7; }
@@ -2654,7 +2630,6 @@ main:focus { outline: none; }
 @media (max-width: 760px) {
   .service-page-hero { min-height: 590px; padding: 105px 7% 75px; }
   .service-back-link { margin-bottom: 52px; }
-  .service-page-orbit { width: 250px; height: 250px; right: -92px; top: 23%; opacity: .65; }
   .service-page-hero h1 { font-size: clamp(38px, 11vw, 60px); }
   .service-page-hero > p { font-size: 13px; }
   .service-page-content, .service-page-cta { padding: 64px 7%; }

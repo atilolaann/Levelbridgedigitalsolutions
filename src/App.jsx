@@ -87,7 +87,6 @@ function BrandSelect({ id, name, value, options, onChange, ariaLabel, variant = 
         onKeyDown={handleKeyDown}
       >
         <span>{selectedOption?.label}</span>
-        <span className="brand-select-caret" aria-hidden="true" />
       </button>
         <div id={`${id}-options`} className="brand-select-menu" role="listbox" aria-label={ariaLabel} hidden={!open}>
           {searchable && open && <input className="brand-select-search" type="search" aria-label={`Search ${ariaLabel}`} placeholder="Search countries" value={query} onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }} />}
@@ -197,7 +196,7 @@ const serviceOptions = [
 
 const CONTACT_EMAIL = "levelbridgedigitalsolutions@gmail.com";
 const CALENDLY_URL = "https://calendly.com/levelbridgedigitalsolutions/30min";
-const FORMSUBMIT_TOKEN = "374524b3141be903ad8ce3316338f97a";
+const WEB3FORMS_ACCESS_KEY = "721747d4-51d4-4c4b-ad81-cb035406b209";
 
 function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -331,7 +330,7 @@ function HomePage() {
     }, 6000);
 
     try {
-      const response = await fetch(`https://formsubmit.co/ajax/${FORMSUBMIT_TOKEN}`, {
+      const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         signal: controller.signal,
         headers: {
@@ -339,11 +338,11 @@ function HomePage() {
           Accept: "application/json",
         },
         body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
           ...formData,
           country: countryOptions.find((item) => item.value === formData.country)?.name || formData.country,
           whatsappNumber: `${formData.countryCode} ${formData.contactNumber}`,
-          _subject: `New enquiry from ${formData.name}`,
-          _template: "table",
+          subject: `New enquiry from ${formData.name}`,
         }),
       });
       let result;
@@ -354,8 +353,8 @@ function HomePage() {
         responseError.status = response.status;
         throw responseError;
       }
-      if (!response.ok || String(result.success).toLowerCase() !== "true") {
-        const submissionError = new Error(result.message || "Form submission failed");
+      if (!response.ok || result.success !== true) {
+        const submissionError = new Error(result.message || result.body?.message || "Form submission failed");
         submissionError.status = response.status;
         throw submissionError;
       }
@@ -452,16 +451,6 @@ function HomePage() {
           className="hero-visual level-bridge-visual"
           aria-hidden="true"
         >
-          <div className="bridge-caption caption-start">
-            <span>YOUR STARTING POINT</span>
-            <strong>Where you are</strong>
-          </div>
-
-          <div className="bridge-caption caption-end">
-            <span>YOUR NEXT LEVEL</span>
-            <strong>Where you could be</strong>
-          </div>
-
           <div className="level-platform level-platform-left">
             <span className="level-platform-top" />
             <span className="level-platform-front" />
@@ -561,7 +550,7 @@ function HomePage() {
                 </div>
               </div>
 
-              <span className="service-enquire">Explore service <span aria-hidden="true">↗</span></span>
+              <span className="service-enquire">Explore service</span>
             </a>
           ))}
         </div>
@@ -811,7 +800,7 @@ function HomePage() {
 const servicePages = {
   "/services/business-market-intelligence": {
     title: "Business & Market Intelligence",
-    eyebrow: "RESEARCH · ANALYSIS · BETTER DECISIONS",
+    eyebrow: "RESEARCH  |  ANALYSIS  |  BETTER DECISIONS",
     headline: "Understand the market. Discover the opportunity. Make smarter decisions.",
     intro: "Whether you’re exploring a new market, evaluating competitors or looking to understand business performance, we provide the research, analysis and intelligence to support informed strategic decisions.",
     areas: [
@@ -832,19 +821,19 @@ const servicePages = {
     ],
   },
   "/services/consultation-advisory": {
-    title: "Consultation & Advisory", eyebrow: "CLARITY · DIRECTION · STRATEGY",
+    title: "Consultation & Advisory", eyebrow: "CLARITY  |  DIRECTION  |  STRATEGY",
     headline: "Understand where you are. Decide where to go next.",
     intro: "We help businesses assess their current position, identify challenges and opportunities, and determine a practical direction for improvement.",
     areas: [{ number: "01", title: "Business Assessment & Advisory", description: "Get an informed view of your needs, priorities and options before committing to change.", capabilities: ["Business assessment and advisory", "Digital strategy and technology advisory", "Digital transformation consulting", "Technology needs assessment", "Strategic planning and recommendations"], deliverable: "A grounded direction and a set of recommendations aligned with your goals." }],
   },
   "/services/digital-solutions-implementation": {
-    title: "Digital Solutions & Implementation", eyebrow: "DESIGN · BUILD · IMPLEMENT",
+    title: "Digital Solutions & Implementation", eyebrow: "DESIGN  |  BUILD  |  IMPLEMENT",
     headline: "Turn business needs into useful digital solutions.",
     intro: "We bring strategy into practice through thoughtful technology, tailored to the people and processes it needs to serve.",
     areas: [{ number: "01", title: "Digital Solutions & Implementation", description: "From a focused digital experience to a connected business platform, we help make the right solution real.", capabilities: ["Website design and development", "Custom software and digital platform development", "AI integration and automation", "Data solutions and processing", "Digital experiences", "Technology implementation"], deliverable: "A practical, well-executed solution designed around your business needs." }],
   },
   "/services/talent-staff-sourcing": {
-    title: "Talent & Staff Sourcing", eyebrow: "EXPERTISE · PEOPLE · PROJECT TEAMS",
+    title: "Talent & Staff Sourcing", eyebrow: "EXPERTISE  |  PEOPLE  |  PROJECT TEAMS",
     headline: "Bring the right expertise into your work.",
     intro: "We help businesses access the technical professionals and project teams needed to deliver their plans and keep important work moving.",
     areas: [{ number: "01", title: "Technical Talent & Staffing Support", description: "Find the specialist skills your team needs, whether for a defined project or ongoing support.", capabilities: ["Technical talent sourcing", "Specialist professionals", "Project teams", "Technical staffing support"], deliverable: "Access to capable people aligned with your skills needs and project goals." }],
@@ -868,12 +857,11 @@ function ServicePage({ page }) {
       </header>
       <main id="main-content" tabIndex="-1">
         <section className="service-page-hero">
-          <div className="service-page-orbit" aria-hidden="true"><span /><span /><span /></div>
-          <a className="service-back-link" href="/#solutions">← All services</a>
+          <a className="service-back-link" href="/#solutions">All services</a>
           <div className="contact-kicker">{page.eyebrow}</div>
           <h1>{page.headline}</h1>
           <p>{page.intro}</p>
-          <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" className="button-primary">Discuss your needs <span aria-hidden="true">↗</span></a>
+          <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" className="button-primary">Discuss your needs</a>
         </section>
         <section className="service-page-content">
           <div className="service-page-section-heading">
@@ -895,7 +883,7 @@ function ServicePage({ page }) {
           <span className="contact-kicker">READY TO EXPLORE WHAT&apos;S POSSIBLE?</span>
           <h2>Let&apos;s start with the question you need answered.</h2>
           <p>Tell us what you’re working through and we’ll help you identify a useful next step.</p>
-          <a href="/#enquiry-form" className="button-primary">Start an enquiry <span aria-hidden="true">↗</span></a>
+          <a href="/#enquiry-form" className="button-primary">Start an enquiry</a>
         </section>
       </main>
       <footer className="footer"><a href="/" className="brand">LEVEL<span>BRIDGE</span></a><span>Copyright {new Date().getFullYear()} LEVEL BRIDGE</span></footer>
