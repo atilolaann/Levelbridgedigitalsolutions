@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
+import { getCountries, getCountryCallingCode, isValidPhoneNumber } from "libphonenumber-js";
 
-function BrandSelect({ id, name, value, options, onChange, ariaLabel, variant = "" }) {
+function BrandSelect({ id, name, value, options, onChange, ariaLabel, variant = "", searchable = false }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(() => Math.max(0, options.findIndex((option) => option.value === value)));
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
   const selectedOption = options.find((option) => option.value === value) || options[0];
+  const visibleOptions = searchable
+    ? options.filter((option) => option.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+    : options;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -25,6 +30,7 @@ function BrandSelect({ id, name, value, options, onChange, ariaLabel, variant = 
     onChange(option.value);
     setActiveIndex(options.findIndex((item) => item.value === option.value));
     setOpen(false);
+    setQuery("");
   };
 
   const handleKeyDown = (event) => {
@@ -34,17 +40,17 @@ function BrandSelect({ id, name, value, options, onChange, ariaLabel, variant = 
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const direction = event.key === "ArrowDown" ? 1 : -1;
-      const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
+      const selectedIndex = Math.max(0, visibleOptions.findIndex((option) => option.value === value));
       const currentIndex = open ? activeIndex : selectedIndex;
       setOpen(true);
-      setActiveIndex((currentIndex + direction + options.length) % options.length);
+      setActiveIndex((currentIndex + direction + visibleOptions.length) % visibleOptions.length);
     } else if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
       setOpen(true);
-      setActiveIndex(event.key === "Home" ? 0 : options.length - 1);
+      setActiveIndex(event.key === "Home" ? 0 : visibleOptions.length - 1);
     } else if ((event.key === "Enter" || event.key === " ") && open) {
       event.preventDefault();
-      chooseOption(options[activeIndex]);
+      if (visibleOptions[activeIndex]) chooseOption(visibleOptions[activeIndex]);
     } else if ((event.key === "Enter" || event.key === " ") && !open) {
       event.preventDefault();
       setActiveIndex(Math.max(0, options.findIndex((option) => option.value === value)));
@@ -84,7 +90,8 @@ function BrandSelect({ id, name, value, options, onChange, ariaLabel, variant = 
         <span className="brand-select-caret" aria-hidden="true" />
       </button>
         <div id={`${id}-options`} className="brand-select-menu" role="listbox" aria-label={ariaLabel} hidden={!open}>
-          {options.map((option, index) => (
+          {searchable && open && <input className="brand-select-search" type="search" aria-label={`Search ${ariaLabel}`} placeholder="Search countries" value={query} onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }} onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }} />}
+          {visibleOptions.map((option, index) => (
             <button
               key={option.value}
               id={`${id}-option-${index}`}
@@ -110,20 +117,34 @@ function BrandSelect({ id, name, value, options, onChange, ariaLabel, variant = 
 const services = [
   {
     number: "01",
+    href: "/services/business-market-intelligence",
+    icon: "◈",
+    title: "Business & Market Intelligence",
+    description: "Turn market research and business data into meaningful insights that reveal opportunities and support smarter decisions.",
+    tags: ["Market Research", "Competitive Intelligence", "Business Analytics"],
+  },
+  {
+    number: "02",
+    href: "/services/consultation-advisory",
+    icon: "⌁",
     title: "Consultation & Advisory",
     description:
       "A clearer understanding of your business creates a stronger path forward. We help assess your current position, uncover opportunities and determine what needs to change.",
     tags: ["Business Assessment", "Digital Strategy", "Technology Advisory"],
   },
   {
-    number: "02",
+    number: "03",
+    href: "/services/digital-solutions-implementation",
+    icon: "⌘",
     title: "Digital Solutions & Implementation",
     description:
       "From digital platforms and software to data solutions and automation, we help turn business needs into practical, well-executed solutions.",
     tags: ["Software & Platforms", "Data Solutions", "Automation", "Digital Experiences"],
   },
   {
-    number: "03",
+    number: "04",
+    href: "/services/talent-staff-sourcing",
+    icon: "＋",
     title: "Talent & Staff Sourcing",
     description:
       "The right expertise can make all the difference. We help businesses find skilled professionals and project teams to bring their plans to life.",
@@ -134,65 +155,39 @@ const services = [
 const stages = [
   {
     number: "01",
+    title: "Research",
+    description: "We use market research, competitive intelligence and business data to establish context and surface opportunities.",
+  },
+  {
+    number: "02",
     title: "Understand",
     description: "We learn about your business, your operations and your ambitions.",
   },
   {
-    number: "02",
+    number: "03",
     title: "Identify",
     description: "We uncover the challenges, gaps and opportunities that matter.",
   },
   {
-    number: "03",
+    number: "04",
     title: "Strategize",
     description: "We define the right solutions, expertise and resources.",
   },
   {
-    number: "04",
+    number: "05",
     title: "Transform",
     description: "We help turn the plan into meaningful progress.",
   },
 ];
 
-const countries = [
-  { name: "Nigeria", code: "+234" }, { name: "Ghana", code: "+233" },
-  { name: "South Africa", code: "+27" }, { name: "Kenya", code: "+254" },
-  { name: "Uganda", code: "+256" }, { name: "Tanzania", code: "+255" },
-  { name: "Rwanda", code: "+250" }, { name: "Ethiopia", code: "+251" },
-  { name: "Egypt", code: "+20" }, { name: "Morocco", code: "+212" },
-  { name: "Algeria", code: "+213" }, { name: "Senegal", code: "+221" },
-  { name: "Cameroon", code: "+237" }, { name: "Ivory Coast", code: "+225" },
-  { name: "Botswana", code: "+267" }, { name: "Zambia", code: "+260" },
-  { name: "Zimbabwe", code: "+263" }, { name: "United Kingdom", code: "+44" },
-  { name: "Ireland", code: "+353" }, { name: "United States", code: "+1" },
-  { name: "Canada", code: "+1" }, { name: "Germany", code: "+49" },
-  { name: "France", code: "+33" }, { name: "Italy", code: "+39" },
-  { name: "Spain", code: "+34" }, { name: "Netherlands", code: "+31" },
-  { name: "Switzerland", code: "+41" }, { name: "Sweden", code: "+46" },
-  { name: "Norway", code: "+47" }, { name: "Denmark", code: "+45" },
-  { name: "Poland", code: "+48" }, { name: "Portugal", code: "+351" },
-  { name: "India", code: "+91" }, { name: "Pakistan", code: "+92" },
-  { name: "Bangladesh", code: "+880" }, { name: "China", code: "+86" },
-  { name: "Hong Kong", code: "+852" }, { name: "Japan", code: "+81" },
-  { name: "South Korea", code: "+82" }, { name: "Singapore", code: "+65" },
-  { name: "Malaysia", code: "+60" }, { name: "Indonesia", code: "+62" },
-  { name: "Philippines", code: "+63" }, { name: "Thailand", code: "+66" },
-  { name: "Vietnam", code: "+84" }, { name: "Australia", code: "+61" },
-  { name: "New Zealand", code: "+64" }, { name: "United Arab Emirates", code: "+971" },
-  { name: "Saudi Arabia", code: "+966" }, { name: "Qatar", code: "+974" },
-  { name: "Israel", code: "+972" }, { name: "Turkey", code: "+90" },
-  { name: "Brazil", code: "+55" }, { name: "Mexico", code: "+52" },
-  { name: "Argentina", code: "+54" }, { name: "Chile", code: "+56" },
-  { name: "Colombia", code: "+57" }, { name: "Jamaica", code: "+1" },
-  { name: "Puerto Rico", code: "+1" }, { name: "Ukraine", code: "+380" },
-  { name: "Romania", code: "+40" }, { name: "Greece", code: "+30" },
-  { name: "Austria", code: "+43" }, { name: "Belgium", code: "+32" },
-  { name: "Finland", code: "+358" }, { name: "Iceland", code: "+354" },
-];
-const countryCodes = [...new Set(countries.map(({ code }) => code))];
-const countryOptions = countries.map(({ name }) => ({ value: name, label: name }));
-const countryCodeOptions = countryCodes.map((code) => ({ value: code, label: code }));
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+const flagFor = (region) => String.fromCodePoint(...region.toUpperCase().split("").map((letter) => 127397 + letter.charCodeAt(0)));
+const countryOptions = getCountries().map((iso) => {
+  const name = regionNames.of(iso);
+  return { value: iso, name, code: `+${getCountryCallingCode(iso)}`, label: `${flagFor(iso)} ${name} (+${getCountryCallingCode(iso)})` };
+}).sort((a, b) => a.name.localeCompare(b.name));
 const serviceOptions = [
+  "Business & Market Intelligence",
   "Consultation & Advisory",
   "Digital Solutions",
   "Talent & Staff Sourcing",
@@ -204,19 +199,27 @@ const CONTACT_EMAIL = "levelbridgedigitalsolutions@gmail.com";
 const CALENDLY_URL = "https://calendly.com/levelbridgedigitalsolutions/30min";
 const FORMSUBMIT_TOKEN = "374524b3141be903ad8ce3316338f97a";
 
-function App() {
+function HomePage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [submitState, setSubmitState] = useState({ status: "idle", message: "" });
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    country: "Nigeria",
+    country: "NG",
     countryCode: "+234",
     contactNumber: "",
     company: "",
     service: "",
     message: "",
   });
+
+  useEffect(() => {
+    if (!window.location.hash) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      document.querySelector(window.location.hash)?.scrollIntoView({ behavior: "smooth" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     const bridgeVisual = document.querySelector(".level-bridge-visual");
@@ -288,17 +291,18 @@ function App() {
   }, []);
 
   const handleChange = (event) => {
+    if (event.target.name === "contactNumber" && (event.target.value.match(/\d/g) || []).length > 15) return;
     setFormData((previous) => ({
       ...previous,
       [event.target.name]: event.target.value,
     }));
   };
 
-  const handleCountryChange = (countryName) => {
-    const selectedCountry = countries.find((country) => country.name === countryName);
+  const handleCountryChange = (countryIso) => {
+    const selectedCountry = countryOptions.find((country) => country.value === countryIso);
     setFormData((previous) => ({
       ...previous,
-      country: countryName,
+      country: countryIso,
       countryCode: selectedCountry?.code || previous.countryCode,
     }));
   };
@@ -313,6 +317,10 @@ function App() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (!isValidPhoneNumber(formData.contactNumber, formData.country)) {
+      setSubmitState({ status: "error", message: `Enter a valid ${countryOptions.find((item) => item.value === formData.country)?.name || "country"} phone number.` });
+      return;
+    }
     setSubmitState({ status: "sending", message: "Sending your enquiry" });
     const controller = new AbortController();
     const requestTimeout = window.setTimeout(() => controller.abort(), 20000);
@@ -332,6 +340,7 @@ function App() {
         },
         body: JSON.stringify({
           ...formData,
+          country: countryOptions.find((item) => item.value === formData.country)?.name || formData.country,
           whatsappNumber: `${formData.countryCode} ${formData.contactNumber}`,
           _subject: `New enquiry from ${formData.name}`,
           _template: "table",
@@ -355,7 +364,7 @@ function App() {
         status: "success",
         message: "We have received your enquiry. The Level Bridge team will be in touch soon.",
       });
-      setFormData({ name: "", email: "", country: "Nigeria", countryCode: "+234", contactNumber: "", company: "", service: "", message: "" });
+      setFormData({ name: "", email: "", country: "NG", countryCode: "+234", contactNumber: "", company: "", service: "", message: "" });
     } catch (error) {
       const message = controller.signal.aborted
         ? "This is taking too long. Please check your connection and try again."
@@ -539,8 +548,9 @@ function App() {
 
         <div className="service-list">
           {services.map((service) => (
-            <article className="service-item" key={service.number}>
+            <a className="service-item" href={service.href} key={service.number} aria-label={`Explore ${service.title}`}>
               <div className="service-main">
+                <span className="service-number">{service.number} <span className="service-symbol" aria-hidden="true">{service.icon}</span></span>
                 <h3>{service.title}</h3>
                 <p>{service.description}</p>
 
@@ -551,8 +561,8 @@ function App() {
                 </div>
               </div>
 
-              <a href="#contact" className="service-enquire">Enquire</a>
-            </article>
+              <span className="service-enquire">Explore service <span aria-hidden="true">↗</span></span>
+            </a>
           ))}
         </div>
       </section>
@@ -596,18 +606,18 @@ function App() {
           </h2>
 
         <p>
-          We connect the strategy, technology and talent your business needs
-          to move from where it is to where it wants to be.
+          We start with market and business intelligence, then connect the strategy,
+          technology and talent your business needs to move forward.
         </p>
 
         <div className="value-points">
           <div>
-            <strong>We listen first</strong>
-            <p>Your situation, goals and challenges come first.</p>
+            <strong>We start with insight</strong>
+            <p>Market research and business data help reveal context, patterns and opportunity.</p>
           </div>
           <div>
-            <strong>We think beyond the obvious</strong>
-            <p>We look at the bigger picture, not just individual tools.</p>
+            <strong>We understand your business</strong>
+            <p>We bring the evidence together with your goals, challenges and ambitions.</p>
           </div>
           <div>
             <strong>We connect the pieces</strong>
@@ -693,32 +703,28 @@ function App() {
                 options={countryOptions}
                 onChange={handleCountryChange}
                 ariaLabel="Country"
+                searchable
               />
             </label>
 
             <label className="form-field">
               <span>WhatsApp number <i>*</i></span>
               <div className="whatsapp-input">
-                <BrandSelect
-                  id="country-code-select"
-                  name="countryCode"
-                  value={formData.countryCode}
-                  options={countryCodeOptions}
-                  onChange={(countryCode) => setFormData((previous) => ({ ...previous, countryCode }))}
-                  ariaLabel="Country calling code"
-                  variant="compact"
-                />
+                <span className="phone-dial-code" aria-label={`Calling code ${formData.countryCode}`}>{formData.countryCode}</span>
                 <input
                   type="tel"
                   name="contactNumber"
                   autoComplete="tel-national"
                   inputMode="tel"
+                  maxLength={25}
                   placeholder="Enter WhatsApp number"
                   value={formData.contactNumber}
                   onChange={handleChange}
+                  aria-describedby="phone-number-hint"
                   required
                 />
               </div>
+              <small id="phone-number-hint">Enter a valid number for the selected country (up to 15 digits).</small>
             </label>
 
             <label className="form-field">
@@ -800,6 +806,107 @@ function App() {
       </footer>
     </>
   );
+}
+
+const servicePages = {
+  "/services/business-market-intelligence": {
+    title: "Business & Market Intelligence",
+    eyebrow: "RESEARCH · ANALYSIS · BETTER DECISIONS",
+    headline: "Understand the market. Discover the opportunity. Make smarter decisions.",
+    intro: "Whether you’re exploring a new market, evaluating competitors or looking to understand business performance, we provide the research, analysis and intelligence to support informed strategic decisions.",
+    areas: [
+      {
+        number: "01",
+        title: "Market Research & Competitive Intelligence",
+        description: "Explore a market independently with clear evidence about its shape, customers, competitors and opportunities.",
+        capabilities: ["Market research and industry analysis", "Competitor identification and benchmarking", "Target audience and customer behaviour research", "Market demand and opportunity assessment", "Industry trends and market positioning", "Competitive strengths, weaknesses and differentiation", "Market-entry research and strategic recommendations"],
+        deliverable: "A clear view of the market, its key players and the opportunities worth pursuing.",
+      },
+      {
+        number: "02",
+        title: "Business Performance & Data Analytics",
+        description: "Make better use of existing business data to understand performance, identify patterns and decide what to improve.",
+        capabilities: ["Financial and revenue data analysis", "Sales performance analysis", "Customer purchasing behaviour and insights", "Product and service performance analysis", "Business performance indicators and KPIs", "Identification of trends, gaps and operational inefficiencies", "Data-driven business insights and growth recommendations"],
+        deliverable: "Meaningful findings and practical recommendations grounded in your business data.",
+      },
+    ],
+  },
+  "/services/consultation-advisory": {
+    title: "Consultation & Advisory", eyebrow: "CLARITY · DIRECTION · STRATEGY",
+    headline: "Understand where you are. Decide where to go next.",
+    intro: "We help businesses assess their current position, identify challenges and opportunities, and determine a practical direction for improvement.",
+    areas: [{ number: "01", title: "Business Assessment & Advisory", description: "Get an informed view of your needs, priorities and options before committing to change.", capabilities: ["Business assessment and advisory", "Digital strategy and technology advisory", "Digital transformation consulting", "Technology needs assessment", "Strategic planning and recommendations"], deliverable: "A grounded direction and a set of recommendations aligned with your goals." }],
+  },
+  "/services/digital-solutions-implementation": {
+    title: "Digital Solutions & Implementation", eyebrow: "DESIGN · BUILD · IMPLEMENT",
+    headline: "Turn business needs into useful digital solutions.",
+    intro: "We bring strategy into practice through thoughtful technology, tailored to the people and processes it needs to serve.",
+    areas: [{ number: "01", title: "Digital Solutions & Implementation", description: "From a focused digital experience to a connected business platform, we help make the right solution real.", capabilities: ["Website design and development", "Custom software and digital platform development", "AI integration and automation", "Data solutions and processing", "Digital experiences", "Technology implementation"], deliverable: "A practical, well-executed solution designed around your business needs." }],
+  },
+  "/services/talent-staff-sourcing": {
+    title: "Talent & Staff Sourcing", eyebrow: "EXPERTISE · PEOPLE · PROJECT TEAMS",
+    headline: "Bring the right expertise into your work.",
+    intro: "We help businesses access the technical professionals and project teams needed to deliver their plans and keep important work moving.",
+    areas: [{ number: "01", title: "Technical Talent & Staffing Support", description: "Find the specialist skills your team needs, whether for a defined project or ongoing support.", capabilities: ["Technical talent sourcing", "Specialist professionals", "Project teams", "Technical staffing support"], deliverable: "Access to capable people aligned with your skills needs and project goals." }],
+  },
+};
+
+function ServicePage({ page }) {
+  useEffect(() => {
+    document.title = `${page.title} | Level Bridge`;
+    window.scrollTo(0, 0);
+  }, [page]);
+
+  return (
+    <div className="service-page">
+      <header className="navigation service-navigation">
+        <a href="/" className="brand">LEVEL<span>BRIDGE</span></a>
+        <nav aria-label="Primary navigation" className="nav-menu service-nav-links">
+          <a href="/#about">About</a><a href="/#solutions">What We Do</a><a href="/#approach">Our Approach</a>
+        </nav>
+        <a className="nav-button" href="/#contact">Let&apos;s talk</a>
+      </header>
+      <main id="main-content" tabIndex="-1">
+        <section className="service-page-hero">
+          <div className="service-page-orbit" aria-hidden="true"><span /><span /><span /></div>
+          <a className="service-back-link" href="/#solutions">← All services</a>
+          <div className="contact-kicker">{page.eyebrow}</div>
+          <h1>{page.headline}</h1>
+          <p>{page.intro}</p>
+          <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer" className="button-primary">Discuss your needs <span aria-hidden="true">↗</span></a>
+        </section>
+        <section className="service-page-content">
+          <div className="service-page-section-heading">
+            <span className="contact-kicker">HOW WE CAN HELP</span>
+            <h2>{page.title === "Business & Market Intelligence" ? "Two ways to find a clearer picture." : "Focused support for your next step."}</h2>
+            {page.title === "Business & Market Intelligence" && <p>Engage us for market research, analysis of your existing business data, or both as your needs evolve.</p>}
+          </div>
+          <div className="service-offering-list">
+            {page.areas.map((area) => <article className="service-offering" key={area.number}>
+              <span className="service-number">{area.number}</span>
+              <div><h3>{area.title}</h3><p>{area.description}</p>
+                <h4>Capabilities</h4><ul>{area.capabilities.map((item) => <li key={item}>{item}</li>)}</ul>
+                <div className="service-deliverable"><span>WHAT YOU GAIN</span><p>{area.deliverable}</p></div>
+              </div>
+            </article>)}
+          </div>
+        </section>
+        <section className="service-page-cta">
+          <span className="contact-kicker">READY TO EXPLORE WHAT&apos;S POSSIBLE?</span>
+          <h2>Let&apos;s start with the question you need answered.</h2>
+          <p>Tell us what you’re working through and we’ll help you identify a useful next step.</p>
+          <a href="/#enquiry-form" className="button-primary">Start an enquiry <span aria-hidden="true">↗</span></a>
+        </section>
+      </main>
+      <footer className="footer"><a href="/" className="brand">LEVEL<span>BRIDGE</span></a><span>Copyright {new Date().getFullYear()} LEVEL BRIDGE</span></footer>
+    </div>
+  );
+}
+
+function App() {
+  const path = window.location.pathname.replace(/\/$/, "") || "/";
+  const page = servicePages[path];
+  return page ? <ServicePage page={page} /> : <HomePage />;
 }
 
 export default App;
