@@ -2562,6 +2562,10 @@ main:focus { outline: none; }
 
 @media (max-width: 1000px) {
   .menu-toggle { display: flex; }
+  .navigation .menu-toggle { position: absolute; right: 6%; top: 50%; transform: translateY(-50%); min-width: 40px; min-height: 40px; padding: 8px; }
+  .navigation .nav-actions { position: absolute; right: calc(6% + 44px); top: 50%; transform: translateY(-50%); }
+  .navigation .nav-actions .nav-button { display: none; }
+  .service-nav-links.open { display: flex; }
   .service-item { grid-template-columns: minmax(0, 1fr) auto; }
   .service-main { grid-column: 1; }
   .service-enquire { grid-column: 2; grid-row: 1; }

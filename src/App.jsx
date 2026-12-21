@@ -906,6 +906,7 @@ const servicePages = {
 };
 
 function ServicePage({ page, theme, onToggleTheme }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     document.title = `${page.title} | Level Bridge`;
     window.scrollTo(0, 0);
@@ -915,9 +916,10 @@ function ServicePage({ page, theme, onToggleTheme }) {
     <div className="service-page">
       <header className="navigation service-navigation">
         <a href="/" className="brand">LEVEL<span>BRIDGE</span></a>
-        <nav aria-label="Primary navigation" className="nav-menu service-nav-links">
-          <a href="/#about">About</a><a href="/#solutions">What We Do</a><a href="/#approach">Our Approach</a>
+        <nav aria-label="Primary navigation" className={`nav-menu service-nav-links${menuOpen ? " open" : ""}`}>
+          <a href="/#about" onClick={() => setMenuOpen(false)}>About</a><a href="/#solutions" onClick={() => setMenuOpen(false)}>What We Do</a><a href="/#approach" onClick={() => setMenuOpen(false)}>Our Approach</a>
         </nav>
+        <button className={`menu-toggle${menuOpen ? " open" : ""}`} type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={menuOpen}><span className="menu-icon" aria-hidden="true"><span /><span /><span /></span></button>
         <div className="nav-actions">
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           <a className="nav-button" href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">Let&apos;s talk</a>
@@ -1172,14 +1174,12 @@ function ConsultationAppointmentPage({ theme, onToggleTheme }) {
 }
 
 function CheckoutPage({ theme, onToggleTheme }) {
-  const isDev = import.meta.env.DEV;
   const [error, setError] = useState("");
   const simulatePayment = () => {
-    if (!isDev) { setError("Checkout is not available yet. Please contact our team to arrange this package."); return; }
     try { window.sessionStorage.setItem(DEV_PAYMENT_KEY, "simulated"); } catch { setError("Development session storage is unavailable. Please enable it and retry."); return; }
     window.location.assign(BRIEF_PATH);
   };
-  return <JourneyLayout theme={theme} onToggleTheme={onToggleTheme} title="Secure checkout"><section className="journey-panel"><JourneyProgress step={2}/><a className="service-back-link" href="/services/business-market-intelligence">← Back to service</a><span className="contact-kicker">CHECKOUT</span><h1>One focused first step.</h1><article className="checkout-summary"><div><span>SERVICE</span><h2>{PACKAGE_NAME}</h2><p>Preliminary market research, basic competitor and industry insights, opportunity identification, and initial findings and recommendations.</p></div><strong>€29.99 <small>EUR</small></strong></article><div className="secure-placeholder"><span aria-hidden="true">◇</span><div><strong>Secure payment</strong><p>Payment processing will be available once checkout is configured.</p></div></div>{isDev ? <div className="dev-notice"><strong>DEVELOPMENT MODE</strong><p>This local-only simulation uses no card details and does not charge or confirm a real payment.</p><button type="button" className="button-primary" onClick={simulatePayment}>Simulate development payment</button></div> : <div className="dev-notice"><strong>CHECKOUT NOT CONFIGURED</strong><p>Payment is not available yet. No payment details are collected. Please contact us to discuss the introductory package.</p><a href={`mailto:${CONTACT_EMAIL}`} className="button-primary">Contact Level Bridge</a></div>}{error && <p className="journey-error" role="alert">{error}</p>}</section></JourneyLayout>;
+  return <JourneyLayout theme={theme} onToggleTheme={onToggleTheme} title="Secure checkout"><section className="journey-panel"><JourneyProgress step={2}/><a className="service-back-link" href="/services/business-market-intelligence">← Back to service</a><span className="contact-kicker">CHECKOUT</span><h1>One focused first step.</h1><article className="checkout-summary"><div><span>SERVICE</span><h2>{PACKAGE_NAME}</h2><p>Preliminary market research, basic competitor and industry insights, opportunity identification, and initial findings and recommendations.</p></div><strong>€29.99 <small>EUR</small></strong></article><div className="secure-placeholder"><span aria-hidden="true">◇</span><div><strong>Secure payment</strong><p>Payment processing will be available once checkout is configured.</p></div></div><div className="dev-notice"><strong>PAYMENT SETUP PENDING</strong><p>This preview continues without collecting card details or charging you. Payment processing has not been configured.</p><button type="button" className="button-primary" onClick={simulatePayment}>Continue to research brief</button></div>{error && <p className="journey-error" role="alert">{error}</p>}</section></JourneyLayout>;
 }
 
 function ResearchBriefPage({ theme, onToggleTheme }) {
@@ -1190,7 +1190,6 @@ function ResearchBriefPage({ theme, onToggleTheme }) {
   const toggleResearch = (item) => setForm((previous) => ({ ...previous, research: previous.research.includes(item) ? previous.research.filter((value) => value !== item) : [...previous.research, item] }));
   const submit = async (event) => {
     event.preventDefault();
-    if (!import.meta.env.DEV) { setState({ status: "error", message: "A verified payment is required before submitting a research brief." }); return; }
     try { if (window.sessionStorage.getItem(DEV_PAYMENT_KEY) !== "simulated") { window.location.replace(CHECKOUT_PATH); return; } } catch { window.location.replace(CHECKOUT_PATH); return; }
     const nextErrors = {};
     if (!form.name.trim()) nextErrors.name = "Enter your full name.";
@@ -1264,7 +1263,7 @@ function App() {
   if (path === CHECKOUT_PATH) return <CheckoutPage theme={theme} onToggleTheme={toggleTheme}/>;
   if (path === BRIEF_PATH) {
     const authorized = (() => {
-      try { return import.meta.env.DEV && window.sessionStorage.getItem(DEV_PAYMENT_KEY) === "simulated"; } catch { return false; }
+      try { return window.sessionStorage.getItem(DEV_PAYMENT_KEY) === "simulated"; } catch { return false; }
     })();
     if (!authorized) { window.location.replace(CHECKOUT_PATH); return null; }
     return <ResearchBriefPage theme={theme} onToggleTheme={toggleTheme}/>;
